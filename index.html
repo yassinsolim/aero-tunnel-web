@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0e10" />
+    <meta name="description" content="A wind tunnel in the browser: a WebGL2 Navier-Stokes solver with live downforce, drag and aero balance." />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>AERO TUNNEL</title>
+  </head>
+  <body>
+    <header>
+      <h1>AERO<span>TUNNEL</span></h1>
+      <nav id="profiles" aria-label="Profiles"></nav>
+    </header>
+
+    <main>
+      <section id="stage" aria-label="Test section">
+        <canvas id="flow" aria-label="Air flow round the selected profile"></canvas>
+        <canvas id="car" aria-hidden="true"></canvas>
+        <canvas id="marks" aria-hidden="true"></canvas>
+        <div class="stage-top">
+          <div id="modes" class="segmented" role="group" aria-label="Visualization"></div>
+          <div class="chips">
+            <span id="chip-stall" class="chip" hidden></span>
+            <span id="chip-floor" class="chip warn" hidden>Floor at belt limit</span>
+            <span id="chip-state" class="chip" role="status">Settling</span>
+          </div>
+        </div>
+        <div class="stage-bottom">
+          <div id="legend"></div>
+          <div id="perf"></div>
+        </div>
+        <div id="fatal" hidden></div>
+      </section>
+
+      <aside aria-label="Setup">
+        <section id="sculpt-tools" hidden>
+          <h2>Sculpt</h2>
+          <div class="segmented" role="group" aria-label="Brush">
+            <button type="button" data-tool="paint">Paint</button>
+            <button type="button" data-tool="erase">Erase</button>
+            <button type="button" data-tool="smoke">Smoke</button>
+          </div>
+          <div class="row">
+            <button type="button" id="sculpt-smooth">Smooth</button>
+            <button type="button" id="sculpt-clear">Clear</button>
+            <button type="button" id="sculpt-seed">Sample shape</button>
+          </div>
+        </section>
+        <section id="setup">
+          <h2>Setup</h2>
+          <button type="button" id="drs" aria-pressed="false"><b>DRS</b><span id="drs-state">Closed</span></button>
+          <div id="setup-sliders"></div>
+        </section>
+        <section>
+          <h2>Air</h2>
+          <div id="air-sliders"></div>
+        </section>
+        <section>
+          <h2>View</h2>
+          <div class="toggles">
+            <label><input type="checkbox" id="show-taps" checked /> Surface pressure arrows</label>
+            <label><input type="checkbox" id="show-arrows" /> Velocity arrows</label>
+          </div>
+          <label class="select">Grid
+            <select id="quality">
+              <option value="auto">Auto</option>
+              <option value="low">384 x 144</option>
+              <option value="medium">576 x 216</option>
+              <option value="high">768 x 288</option>
+              <option value="ultra">1024 x 384</option>
+            </select>
+          </label>
+          <div class="row">
+            <button type="button" id="pause" aria-pressed="false">Pause</button>
+            <button type="button" id="reset">Restart flow</button>
+            <button type="button" id="export">Export PNG</button>
+          </div>
+          <p class="hint">Drag in the tunnel to draw smoke. Keys: 1 to 5 views, D DRS, B pin, Space pause.</p>
+        </section>
+      </aside>
+
+      <section id="telemetry" aria-label="Telemetry">
+        <dl class="primary">
+          <div class="down"><dt id="label-down">Downforce</dt><dd><b id="t-down">0</b><i id="unit-down">kg</i></dd></div>
+          <div class="drag"><dt>Drag</dt><dd><b id="t-drag">0</b><i>N</i></dd></div>
+          <div><dt id="label-ld">Efficiency</dt><dd><b id="t-ld">0.00</b><i>L/D</i></dd></div>
+        </dl>
+        <div class="secondary">
+          <dl>
+            <div><dt>C<sub>D</sub></dt><dd id="t-cd">0.000</dd></div>
+            <div><dt id="label-cl">&minus;C<sub>L</sub></dt><dd id="t-cl">0.000</dd></div>
+          </dl>
+          <div id="balance">
+            <div class="ends"><span>Front <b id="t-front">&ndash;</b></span><span>Rear <b id="t-rear">&ndash;</b></span></div>
+            <div class="bar"><i id="balance-bar"></i></div>
+          </div>
+        </div>
+        <div class="parts"><h2>Load by part <small id="parts-unit">N, down / drag</small></h2><ul id="parts"></ul></div>
+        <div class="trace">
+          <h2>Last 30 s <small><i class="k-down"></i><span id="trace-down">Downforce</span> <i class="k-drag"></i>Drag, N</small></h2>
+          <canvas id="history" aria-label="Downforce and drag history"></canvas>
+        </div>
+        <div class="compare">
+          <div class="compare-head">
+            <h2>Set A</h2>
+            <button type="button" id="pin">Pin baseline</button>
+            <button type="button" id="unpin" hidden>Clear</button>
+          </div>
+          <p id="compare-empty">Pin this setup, then change it to see the difference here.</p>
+          <table id="compare" hidden>
+            <thead><tr><th></th><th>A</th><th>Live</th><th>&Delta;</th></tr></thead>
+            <tbody>
+              <tr><th id="compare-down">Downforce kg</th><td id="a-down"></td><td id="b-down"></td><td id="d-down"></td></tr>
+              <tr><th>Drag N</th><td id="a-drag"></td><td id="b-drag"></td><td id="d-drag"></td></tr>
+              <tr><th>L/D</th><td id="a-ld"></td><td id="b-ld"></td><td id="d-ld"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
