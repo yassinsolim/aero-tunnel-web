@@ -9,7 +9,7 @@ import { need } from './ui/dom';
 declare global {
   interface Window {
     /** Read-only probe used by the browser tests. */
-    aeroTunnel?: Pick<App, 'inspect'>;
+    aeroTunnel?: Pick<App, 'inspect' | 'inspectTracers'>;
   }
 }
 

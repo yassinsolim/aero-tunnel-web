@@ -7,7 +7,7 @@ import { SURFACE_LIMIT, SURFACE_ROWS, SURFACE_WIDTH, type FlowBackend, type Wand
 import type { FlowParams, Grid } from './domain';
 import { createTexture, PingPong, Program, Target, updateTexture, type FlowFormats, type Format, type GL } from './gl';
 import { RAKE, RAKE_COLORS, SMOKE_DECAY } from './rake';
-import { WHEEL_SINK, type SurfaceList } from './surface';
+import { FAN_SINK, WHEEL_SINK, type SurfaceList } from './surface';
 
 const MAX_EDGES = 512;
 /** Smoke is finer than the flow that carries it. */
@@ -133,9 +133,11 @@ export class GpuSolver implements FlowBackend {
     p.texture('uEdges', 0, this.edges).texture('uSculpt', 1, this.sculptTexture);
     p.int('uMode', 1);
     for (const w of model.wheels) this.draw(p.vec3('uWheel', w.x / h, w.y / h, w.r / h));
-    if (model.profile === 'sculpt') {
+    const { fan } = model;
+    if (fan) this.draw(p.int('uMode', 3).vec3('uWheel', fan.x / h, fan.y / h, fan.r / h).vec2('uFan', fan.vx, fan.vy));
+    if (model.painted !== null) {
       updateTexture(gl, this.sculptTexture, sculpt.width, sculpt.height, this.r8, sculpt.data);
-      this.draw(p.int('uMode', 2).float('uId', 1));
+      this.draw(p.int('uMode', 2).float('uId', model.painted + 1));
     }
     p.int('uMode', 0);
     gl.enable(gl.SCISSOR_TEST);
@@ -186,7 +188,8 @@ export class GpuSolver implements FlowBackend {
       this.draw(
         P.forces.texture('uVel', 0, this.velocity).texture('uCurl', 1, this.curl).texture('uMask', 2, this.mask)
           .float('uConfinement', i ? 0 : params.confinement)
-          .float('uWheelKeep', i ? 1 : Math.exp(-WHEEL_SINK * size * c)),
+          .float('uWheelKeep', i ? 1 : Math.exp(-WHEEL_SINK * size * c))
+          .float('uFanKeep', Math.exp(-FAN_SINK * size * c)),
       );
       vel.swap();
     }

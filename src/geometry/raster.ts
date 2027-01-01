@@ -1,5 +1,5 @@
 import type { Grid } from '../cfd/domain';
-import type { Model } from './profiles';
+import type { Model, Wheel } from './profiles';
 import type { SculptField } from './sculpt';
 import { bounds, type Vec } from './vec';
 
@@ -13,9 +13,11 @@ export interface Mask {
   grid: Grid;
   /** 0 is air, otherwise the part index + 1. */
   solid: Uint8Array;
-  /** 0, or the wheel index + 1. Wheels are porous, see README. */
+  /** 0, the wheel index + 1, or FAN_CELL. Wheels and fans are porous, see README. */
   wheel: Uint8Array;
 }
+
+export const FAN_CELL = 255;
 
 export function pointInPolygon(poly: readonly Vec[], x: number, y: number): boolean {
   let inside = false;
@@ -74,22 +76,21 @@ export function rasterize(model: Model, grid: Grid, sculpt?: SculptField): Mask 
   const { width, height, h } = grid;
   const solid = new Uint8Array(width * height);
   const wheel = new Uint8Array(width * height);
-  if (model.profile === 'sculpt') {
-    if (sculpt)
-      for (let j = 0; j < height; j++)
-        for (let i = 0; i < width; i++)
-          if (sculpt.sample((i + 0.5) * h, (j + 0.5) * h) > 127.5) solid[j * width + i] = 1;
-  } else {
-    model.parts.forEach((part, index) => fillPolygon(solid, grid, part.poly, index + 1));
-  }
-  model.wheels.forEach((w, index) => {
-    const x0 = Math.max(0, Math.floor((w.x - w.r) / h));
-    const x1 = Math.min(width - 1, Math.ceil((w.x + w.r) / h));
-    const y1 = Math.min(height - 1, Math.ceil((w.y + w.r) / h));
-    for (let j = Math.max(0, Math.floor((w.y - w.r) / h)); j <= y1; j++)
+  const { painted } = model;
+  if (painted !== null && sculpt)
+    for (let j = 0; j < height; j++)
+      for (let i = 0; i < width; i++)
+        if (sculpt.sample((i + 0.5) * h, (j + 0.5) * h) > 127.5) solid[j * width + i] = painted + 1;
+  model.parts.forEach((part, index) => fillPolygon(solid, grid, part.poly, index + 1));
+  const fillDisc = (d: Wheel, value: number) => {
+    const x0 = Math.max(0, Math.floor((d.x - d.r) / h));
+    const x1 = Math.min(width - 1, Math.ceil((d.x + d.r) / h));
+    const y1 = Math.min(height - 1, Math.ceil((d.y + d.r) / h));
+    for (let j = Math.max(0, Math.floor((d.y - d.r) / h)); j <= y1; j++)
       for (let i = x0; i <= x1; i++)
-        if (!solid[j * width + i] && Math.hypot((i + 0.5) * h - w.x, (j + 0.5) * h - w.y) < w.r)
-          wheel[j * width + i] = index + 1;
-  });
+        if (!solid[j * width + i] && Math.hypot((i + 0.5) * h - d.x, (j + 0.5) * h - d.y) < d.r) wheel[j * width + i] = value;
+  };
+  model.wheels.forEach((w, index) => fillDisc(w, index + 1));
+  if (model.fan) fillDisc(model.fan, FAN_CELL);
   return { grid, solid, wheel };
 }

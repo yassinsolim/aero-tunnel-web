@@ -20,7 +20,10 @@
         <canvas id="car" aria-hidden="true"></canvas>
         <canvas id="marks" aria-hidden="true"></canvas>
         <div class="stage-top">
-          <div id="modes" class="segmented" role="group" aria-label="Visualization"></div>
+          <div class="views">
+            <div id="modes" class="segmented" role="group" aria-label="Visualization"></div>
+            <button type="button" id="tracers" aria-pressed="false" title="9,216 particles carried by the flow">PIV tracers</button>
+          </div>
           <div class="chips">
             <span id="chip-stall" class="chip" hidden></span>
             <span id="chip-floor" class="chip warn" hidden>Floor at belt limit</span>
@@ -51,6 +54,7 @@
         <section id="setup">
           <h2>Setup</h2>
           <button type="button" id="drs" aria-pressed="false"><b>DRS</b><span id="drs-state">Closed</span></button>
+          <button type="button" id="skirts" aria-pressed="true" hidden><b>Side skirts</b><span id="skirts-state">Sealed</span></button>
           <div id="setup-sliders"></div>
         </section>
         <section>
@@ -77,9 +81,32 @@
             <button type="button" id="reset">Restart flow</button>
             <button type="button" id="export">Export PNG</button>
           </div>
-          <p class="hint">Drag in the tunnel to draw smoke. Keys: 1 to 5 views, D DRS, B pin, Space pause.</p>
+          <div class="row"><button type="button" id="copy-link">Copy setup link</button></div>
+          <p class="hint">Drag in the tunnel to draw smoke. Keys: 1 to 5 views, P tracers, D DRS, K skirts, B pin, Space pause.</p>
         </section>
       </aside>
+
+      <section id="polar" aria-label="Polar sweep">
+        <div class="polar-head">
+          <button type="button" id="polar-toggle" aria-expanded="false" aria-controls="polar-body">Drag polar</button>
+          <span id="polar-progress" role="status" hidden></span>
+          <button type="button" id="polar-run">Run polar sweep</button>
+          <button type="button" id="polar-csv" disabled>Export CSV</button>
+        </div>
+        <div id="polar-body" hidden>
+          <p id="polar-empty">Run a sweep to test eight angles in turn and plot downforce or lift against drag.</p>
+          <div id="polar-result" hidden>
+            <figure>
+              <figcaption><span id="polar-title"></span> <b id="polar-peak"></b></figcaption>
+              <canvas id="polar-curve" role="img" aria-label="Lift coefficient against drag coefficient"></canvas>
+            </figure>
+            <table>
+              <thead><tr><th>Angle</th><th>C<sub>D</sub></th><th id="polar-cl"></th><th>L/D</th></tr></thead>
+              <tbody id="polar-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <section id="telemetry" aria-label="Telemetry">
         <dl class="primary">

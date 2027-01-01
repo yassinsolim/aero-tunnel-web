@@ -82,4 +82,11 @@ export class SculptField {
     this.stroke(v(2.4, 0.26), v(5.3, 0.3), 0.12);
     this.stroke(v(5.0, 1.0), v(5.4, 1.12), 0.05);
   }
+
+  /** A raised lip on the truck's tailgate, to compare with the bare bed. */
+  seedSpoiler(): void {
+    this.clear();
+    this.stroke(v(6.95, 1.36), v(7.42, 1.52), 0.045);
+    this.stroke(v(7.3, 1.28), v(7.34, 1.48), 0.045);
+  }
 }

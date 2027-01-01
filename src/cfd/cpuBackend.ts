@@ -45,7 +45,7 @@ export class CpuBackend implements FlowBackend {
   }
 
   setObstacle(model: Model, mask: Mask, list: SurfaceList): void {
-    this.fluid.setObstacle(mask, model.wheels);
+    this.fluid.setObstacle(mask, model.wheels, model.fan);
     this.solid = mask.solid;
     this.list = list;
     this.samples = null;

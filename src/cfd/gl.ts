@@ -4,7 +4,8 @@ export class Program {
   readonly handle: WebGLProgram;
   private readonly locations = new Map<string, WebGLUniformLocation | null>();
 
-  constructor(private readonly gl: GL, vertex: string, fragment: string) {
+  /** `captured` names the vertex outputs that transform feedback writes, interleaved. */
+  constructor(private readonly gl: GL, vertex: string, fragment: string, captured: string[] = []) {
     const program = gl.createProgram();
     const stages = [
       [gl.VERTEX_SHADER, vertex],
@@ -18,6 +19,7 @@ export class Program {
       gl.attachShader(program, shader);
       return shader;
     });
+    if (captured.length) gl.transformFeedbackVaryings(program, captured, gl.INTERLEAVED_ATTRIBS);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
       const log = compiled.map((s) => gl.getShaderInfoLog(s)).join('\n') + gl.getProgramInfoLog(program);

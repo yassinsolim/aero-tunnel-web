@@ -1,10 +1,11 @@
-// Vorticity confinement, porous wheels, viscosity, then boundary conditions.
+// Vorticity confinement, porous wheels and fans, viscosity, then boundary conditions.
 uniform sampler2D uCurl;
 uniform sampler2D uMask;
 uniform float uCourant;
 uniform float uAlpha;
 uniform float uConfinement;
-uniform float uWheelKeep;
+uniform float uWheelKeep; // 1 switches wheels and fans off
+uniform float uFanKeep;
 out vec2 outVel;
 
 float curlAt(ivec2 c) { return texelFetch(uCurl, c, 0).r; }
@@ -45,9 +46,9 @@ void main() {
 
   if (uWheelKeep < 1.0) {
     vec4 m = texelFetch(uMask, c, 0);
-    if (m.g > 0.5) {
+    if (m.g > 0.25) {
       vec2 surface = m.ba * 2.0 - 1.0;
-      vel = surface + (vel - surface) * uWheelKeep;
+      vel = surface + (vel - surface) * (m.g > 0.75 ? uWheelKeep : uFanKeep);
     }
   }
   outVel = enforce(vel, c, uMask);
