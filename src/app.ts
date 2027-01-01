@@ -86,6 +86,8 @@ export class App {
   private debt = 0;
   private belt = 0;
   private steps = 0;
+  /** `steps` at the last force reading. */
+  private measuredAt = 0;
   private frameTimes: number[] = [];
   private nextReadout = 0;
   private nextHistory = 0;
@@ -467,13 +469,19 @@ export class App {
     this.belt += SUBSTEPS * stepLength(this.air.wind);
 
     const samples = this.flow.takeSurface();
-    if (samples) this.measure(samples, params.nu);
-    else if (!this.list.count) this.average.disturb(true);
+    if (samples) {
+      // A slow GPU returns samples only every few frames, so count the time that really passed.
+      this.measure(samples, params.nu, ((this.steps - this.measuredAt) / SUBSTEPS) * FRAME);
+      this.measuredAt = this.steps;
+    } else if (!this.list.count) {
+      this.average.disturb(true);
+      this.measuredAt = this.steps;
+    }
     this.flow.requestSurface();
     if (!this.list.count) this.telemetry = toTelemetry({ drag: 0, lift: 0, frontLoad: null, parts: [], separation: 0 }, this.model, this.air.wind);
   }
 
-  private measure(samples: Float32Array, nu: number): void {
+  private measure(samples: Float32Array, nu: number, dt: number): void {
     const forces = integrateSurface(this.list, samples, this.model, this.mask, nu);
     if (!Number.isFinite(forces.drag + forces.lift)) {
       // A diverged field never recovers by itself.
@@ -481,7 +489,7 @@ export class App {
       this.average.disturb(true);
       return;
     }
-    const mean = this.average.push(forces, FRAME);
+    const mean = this.average.push(forces, dt);
     this.telemetry = mean && toTelemetry(mean, this.model, this.air.wind);
     this.taps.forEach((tap, i) => (this.tapCp[i] += 0.15 * (tapPressure(tap, samples) - this.tapCp[i])));
   }

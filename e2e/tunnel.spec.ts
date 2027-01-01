@@ -186,6 +186,24 @@ for (const [name, query, label] of [
   });
 }
 
+test('a GPU that returns samples late still settles on time', async ({ page }) => {
+  await page.addInitScript(() => {
+    const proto = WebGL2RenderingContext.prototype;
+    const wait = proto.clientWaitSync;
+    const polls = new WeakMap<WebGLSync, number>();
+    proto.clientWaitSync = function (sync, flags, timeout) {
+      const n = (polls.get(sync) ?? 0) + 1;
+      polls.set(sync, n);
+      return n <= 4 ? this.TIMEOUT_EXPIRED : wait.call(this, sync, flags, timeout);
+    };
+  });
+  await page.goto(QUERY);
+  await advance(page, 240);
+  // 240 steps are 2 s, less 0.6 s of start-up and a few late frames.
+  expect((await inspect(page)).settledFor).toBeGreaterThan(1);
+  await expectTelemetry(page);
+});
+
 test('fits a phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(QUERY);
