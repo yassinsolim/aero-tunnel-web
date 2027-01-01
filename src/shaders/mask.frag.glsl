@@ -1,10 +1,12 @@
-// Obstacle rasteriser. R: part id / 255, G: 1 inside a porous wheel, BA: wheel surface velocity.
-uniform int uMode; // 0 polygon, 1 wheel, 2 painted field
+// Obstacle rasteriser. R: part id / 255, G: 1 inside a porous wheel and 0.5 inside a fan, BA: speed
+// of the wheel's surface or of the fan's jet.
+uniform int uMode; // 0 polygon, 1 wheel, 2 painted field, 3 fan
 uniform sampler2D uEdges;
 uniform int uCount;
 uniform float uId;
 uniform float uSkin;
 uniform vec3 uWheel;
+uniform vec2 uFan;
 uniform sampler2D uSculpt;
 uniform vec2 uSize;
 out vec4 outColor;
@@ -16,11 +18,11 @@ void main() {
     outColor = vec4(uId / 255.0, 0.0, 0.5, 0.5);
     return;
   }
-  if (uMode == 1) {
+  if (uMode == 1 || uMode == 3) {
     vec2 d = (p - uWheel.xy) / uWheel.z;
     if (dot(d, d) >= 1.0) discard;
     // Rolling on the belt: the contact patch moves downstream with it.
-    outColor = vec4(0.0, 1.0, vec2(-d.y, d.x) * 0.5 + 0.5);
+    outColor = uMode == 3 ? vec4(0.0, 0.5, uFan * 0.5 + 0.5) : vec4(0.0, 1.0, vec2(-d.y, d.x) * 0.5 + 0.5);
     return;
   }
   bool inside = false;

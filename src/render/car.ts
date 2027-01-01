@@ -1,4 +1,4 @@
-import type { Model, Part, ProfileId } from '../geometry/profiles';
+import type { Fan, Model, Part, ProfileId } from '../geometry/profiles';
 import { bounds, type Vec } from '../geometry/vec';
 import type { View } from './view';
 
@@ -213,6 +213,30 @@ export function drawWheels(ctx: Ctx, view: View, model: Model, travel: number): 
     ctx.fill();
     ctx.restore();
   }
+  if (model.fan) drawFan(ctx, view, model.fan, travel);
+}
+
+function drawFan(ctx: Ctx, view: View, fan: Fan, travel: number): void {
+  const c = view.toCanvas(fan);
+  const r = fan.r * view.scale;
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.fillStyle = 'rgba(8,12,15,0.8)';
+  ctx.strokeStyle = '#8fe6ff';
+  ctx.lineWidth = Math.max(1, r * 0.1);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.rotate(travel * 4);
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) {
+    const a = (i * Math.PI * 2) / 7;
+    ctx.moveTo(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2);
+    ctx.quadraticCurveTo(Math.cos(a + 0.2) * r * 0.6, Math.sin(a + 0.2) * r * 0.6, Math.cos(a + 0.6) * r * 0.9, Math.sin(a + 0.6) * r * 0.9);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Outline of the pinned setup. */

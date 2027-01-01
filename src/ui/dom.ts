@@ -5,6 +5,21 @@ export function need<T extends Element>(selector: string, type: new () => T): T 
   return el;
 }
 
+/** Matches a canvas to its size on the page and clears it; null while it is hidden. */
+export function fitCanvas(canvas: HTMLCanvasElement): { ctx: CanvasRenderingContext2D; w: number; h: number; ratio: number } | null {
+  const ratio = Math.min(devicePixelRatio, 2);
+  const w = Math.round(canvas.clientWidth * ratio);
+  const h = Math.round(canvas.clientHeight * ratio);
+  const ctx = canvas.getContext('2d');
+  if (!w || !h || !ctx) return null;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h, ratio };
+}
+
 export interface SliderSpec {
   key: string;
   label: string;
@@ -46,7 +61,7 @@ export function createSlider(spec: SliderSpec): Slider {
   };
   input.addEventListener('input', () => {
     spec.set(input.valueAsNumber);
-    show();
+    refresh();
   });
   refresh();
   return { element, refresh };

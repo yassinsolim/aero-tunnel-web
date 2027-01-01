@@ -18,6 +18,9 @@ import links from './links.frag.glsl?raw';
 import prolong from './prolong.frag.glsl?raw';
 import restrict from './restrict.frag.glsl?raw';
 import staggered from './staggered.glsl?raw';
+import tracersFrag from './tracers.frag.glsl?raw';
+import tracersVert from './tracers.vert.glsl?raw';
+import tracerStep from './tracerStep.vert.glsl?raw';
 
 const HEADER = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n';
 const join = (...chunks: string[]) => HEADER + chunks.join('\n');
@@ -40,4 +43,9 @@ export const shaders = {
   display: join(staggered, display),
   arrowsVert: join(staggered, arrowsVert),
   arrowsFrag: join(arrowsFrag),
+  tracerStep: join(staggered, tracerStep),
+  tracersVert: join(staggered, tracersVert),
+  tracersFrag: join(tracersFrag),
+  /** For passes that only write transform feedback. */
+  none: join('void main() {}'),
 };

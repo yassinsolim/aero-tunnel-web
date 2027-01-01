@@ -22,16 +22,17 @@ export class Display {
   private readonly sculptTexture: WebGLTexture;
   private readonly r8: Format;
 
-  constructor(private readonly gl: GL, private readonly sculpt: SculptField) {
+  constructor(private readonly gl: GL, sculpt: SculptField) {
     this.main = new Program(gl, shaders.fullscreen, shaders.display);
     this.arrows = new Program(gl, shaders.arrowsVert, shaders.arrowsFrag);
     this.r8 = { internal: gl.R8, format: gl.RED, type: gl.UNSIGNED_BYTE };
     this.sculptTexture = createTexture(gl, sculpt.width, sculpt.height, this.r8, gl.LINEAR, sculpt.data);
   }
 
-  sculptChanged(): void {
+  /** Shows another painted field, or the same one after a stroke. */
+  showSculpt(sculpt: SculptField): void {
     this.gl.activeTexture(this.gl.TEXTURE0);
-    updateTexture(this.gl, this.sculptTexture, this.sculpt.width, this.sculpt.height, this.r8, this.sculpt.data);
+    updateTexture(this.gl, this.sculptTexture, sculpt.width, sculpt.height, this.r8, sculpt.data);
   }
 
   render(flow: FlowBackend, view: View, o: { mode: ModeId; arrows: boolean; sculpt: boolean; belt: number }): void {

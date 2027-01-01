@@ -1,8 +1,8 @@
-import type { Mask } from '../geometry/raster';
-import type { Wheel } from '../geometry/profiles';
+import { FAN_CELL, type Mask } from '../geometry/raster';
+import type { Fan, Wheel } from '../geometry/profiles';
 import type { FlowParams, Grid } from './domain';
 import { rakeColor, RAKE, SMOKE_DECAY } from './rake';
-import { WHEEL_SINK, type SurfaceList } from './surface';
+import { FAN_SINK, WHEEL_SINK, type SurfaceList } from './surface';
 
 /** Fades out faint curl: confinement would otherwise grow ripples in undisturbed air. */
 function vortexOnly(w: number): number {
@@ -30,6 +30,7 @@ export class CpuFluid {
   private readonly smoke1: Float32Array;
   private mask: Mask;
   private wheels: readonly Wheel[] = [];
+  private fan: Fan | null = null;
 
   constructor(readonly grid: Grid) {
     const n = grid.width * grid.height;
@@ -45,9 +46,10 @@ export class CpuFluid {
     this.mask = { grid, solid: new Uint8Array(n), wheel: new Uint8Array(n) };
   }
 
-  setObstacle(mask: Mask, wheels: readonly Wheel[] = []): void {
+  setObstacle(mask: Mask, wheels: readonly Wheel[] = [], fan: Fan | null = null): void {
     this.mask = mask;
     this.wheels = wheels;
+    this.fan = fan;
     this.applyBoundaries();
   }
 
@@ -150,7 +152,11 @@ export class CpuFluid {
             inv = 1 / (Math.hypot(nx, ny) + 1e-5);
             v[k] -= courant * confinement * nx * inv * 0.5 * vortexOnly(c0 + curl[r]);
           }
-          if (wheel[k]) {
+          if (wheel[k] === FAN_CELL && this.fan) {
+            const keep = Math.exp(-FAN_SINK * size * courant);
+            u[k] = this.fan.vx + (u[k] - this.fan.vx) * keep;
+            v[k] = this.fan.vy + (v[k] - this.fan.vy) * keep;
+          } else if (wheel[k]) {
             const wh = this.wheels[wheel[k] - 1];
             const keep = Math.exp(-WHEEL_SINK * size * courant);
             const ut = -((j + 0.5) * size - wh.y) / wh.r;

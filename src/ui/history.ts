@@ -1,3 +1,5 @@
+import { fitCanvas } from './dom';
+
 export interface HistoryPoint {
   downforce: number;
   drag: number;
@@ -21,17 +23,9 @@ export class History {
   }
 
   draw(baseline: HistoryPoint | null): void {
-    const ratio = Math.min(devicePixelRatio, 2);
-    const w = Math.round(this.canvas.clientWidth * ratio);
-    const h = Math.round(this.canvas.clientHeight * ratio);
-    if (!w || !h) return;
-    if (this.canvas.width !== w || this.canvas.height !== h) {
-      this.canvas.width = w;
-      this.canvas.height = h;
-    }
-    const ctx = this.canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, w, h);
+    const fitted = fitCanvas(this.canvas);
+    if (!fitted) return;
+    const { ctx, w, h, ratio } = fitted;
     const all = baseline ? [...this.points, baseline] : this.points;
     let lo = 0;
     let hi = 100;
